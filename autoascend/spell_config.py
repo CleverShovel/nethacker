@@ -26,7 +26,7 @@ CAST_PET_PENALTY = 40
 CAST_PEACEFUL_PENALTY = 200
 
 # roles whose spell menu is read (Character role names, upper case)
-PARSE_ROLES = ('WIZARD',)   # UNG (spell_port/make_ung.py); ALLP: ('WIZARD', 'PRIEST', 'MONK')
+PARSE_ROLES = ('WIZARD', 'PRIEST', 'MONK')
 
 # ---- non-combat self spells (emergency_strategy hook)
 SELF_SPELLS = True            # master switch of the self-cast hook
@@ -81,7 +81,7 @@ SPELL_DEBUG = False
 LAZY_SPELLS = False
 # ---- sleep ray (Monk: sleep resistant from XL1, the bounce is harmless; an elf too)
 RAY_SPELLS = False
-RAY_ROLES = ()   # UNG (spell_port/make_ung.py); ALLP: ('MONK',)
+RAY_ROLES = ('MONK',)
 SLEEP_BASE = 18             # fight priority scale: melee ~16
 SLEEP_MIN_VALUE = 8         # sum of the hostile values on the ray (dangerous 10, other 4) needed to cast
 SLEEP_RESERVE_PW = 0

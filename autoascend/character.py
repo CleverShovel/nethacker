@@ -456,8 +456,7 @@ class Character:
         self.spell_retention = dict()
 
         # TODO: parse for other spellcaster classes
-        # UNG (spell_port/make_ung.py): the ALLP spell code is for wizards only; priest/monk as in GENP
-        if self.role not in (self.HEALER, self.WIZARD):
+        if self.role not in (self.HEALER, self.WIZARD, self.PRIEST, self.MONK):
             return
 
         with self.agent.atom_operation():

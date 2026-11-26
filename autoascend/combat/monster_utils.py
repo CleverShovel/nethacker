@@ -35,10 +35,13 @@ def is_dangerous_monster(monster):
     _, y, x, mon, _ = monster
     is_pet = 'dog' in mon.mname or 'cat' in mon.mname or 'kitten' in mon.mname or 'pony' in mon.mname \
              or 'horse' in mon.mname
-    # 'mumak' in mon.mname or 'orc' in mon.mname or 'rothe' in mon.mname \
-    # or 'were' in mon.mname or 'unicorn' in mon.mname or 'elf' in mon.mname or 'leocrotta' in mon.mname \
-    # or 'mimic' in mon.mname
-    return is_pet or mon.mname in INSECTS
+    # brutes and humanoids that kill in the early grind (Dlvl 2-4): with them counted as dangerous, force bolt's
+    # threat gate, the self-heal trigger, Elbereth urgency and the earlier melee retreat engage before HP drops
+    # (pe1 child w1v11: wizards' early deaths -4.9 pp)
+    is_threat = 'mumak' in mon.mname or 'orc' in mon.mname or 'rothe' in mon.mname \
+        or 'were' in mon.mname or 'unicorn' in mon.mname or 'elf' in mon.mname or 'leocrotta' in mon.mname \
+        or 'mimic' in mon.mname
+    return is_pet or mon.mname in INSECTS or is_threat
 
 
 def _adjacent_turns(agent, monster):

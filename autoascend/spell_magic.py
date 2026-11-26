@@ -288,8 +288,9 @@ def note_cast(agent, spell, pw_before, failed, targets=None):
         # lazy mode keeps no menu data: back off instead (the failure rate is unknown), 30 turns, then try again
         if cfg.LAZY_SPELLS:
             _state(agent)['fail_until'][spell] = agent.blstats.time + 30
-        else:
-            agent.character.spell_fail_chance[spell] = 1.0
+        # one failed roll says nothing new about the fail chance: it no longer locks the spell out until the next
+        # menu reparse (which never comes while a monster is in view); last_cast_fail_turn still blocks an
+        # immediate retry (pe1 child a8v1)
         agent.inventory._spells_dirty = True
     elif spell == 'sleep' and targets:
         sl = _state(agent).setdefault('sleep_at', {})
@@ -440,8 +441,7 @@ def cast_self(agent, spell):
     st['count'][spell] = st['count'].get(spell, 0) + (1 if ok else 0)
     if not ok:
         st['fail_until'][spell] = agent.blstats.time + (30 if cfg.LAZY_SPELLS else cfg.SELF_FAIL_LOCKOUT)
-        if not cfg.LAZY_SPELLS:
-            agent.character.spell_fail_chance[spell] = 1.0
+        # see note_cast: a failed roll alone does not lock the spell out past fail_until above (pe1 child a8v1)
         agent.inventory._spells_dirty = True
     agent.stats_logger.log_event(f'cast_{spell}' if ok else f'cast_fail_{spell}')
     _log(agent, f'selfcast spell={spell!r} ok={ok} asked={asked[0]} pw={pw_before}->{agent.blstats.energy} '

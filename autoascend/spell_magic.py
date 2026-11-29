@@ -134,6 +134,8 @@ def get_potential_spell_usages(agent, monsters, dy, dx):
     from .combat import fight_heur as fh
     if fh.missiles_risk_the_watch(agent):
         return []
+    if fh.shop_line_unsafe(agent, monsters, dy, dx):   # FBSHOP
+        return []
     target = _first_target(agent, monsters, dy, dx)
     if target is None:
         return []

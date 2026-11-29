@@ -251,9 +251,39 @@ def simulate_wand_path(agent, wand, monsters, dy, dx):
         yield y, x, hit_object, expected_hit_count
 
 
+def shop_line_unsafe(agent, monsters, dy, dx):
+    """FBSHOP: True when a force bolt / wand zap in (dy, dx) would pass over a known shop square (or start inside a
+    shop), unless the first monster on the line is a shopkeeper (already hostile: it is in the fight list)."""
+    if not getattr(jf_config, 'FBSHOP', False):
+        return False
+    level = agent.current_level()
+    shop = level.shop
+    if not shop.any():
+        return False
+    y, x = agent.blstats.y, agent.blstats.x
+    unsafe = bool(shop[y, x])
+    first = None
+    for _ in range(13):
+        y += dy
+        x += dx
+        if not (0 <= y < shop.shape[0] and 0 <= x < shop.shape[1]):
+            break
+        if first is None and agent.glyphs[y, x] in G.MONS:
+            first = agent.glyphs[y, x]
+        if shop[y, x]:
+            unsafe = True
+        if not level.walkable[y, x] and agent.glyphs[y, x] not in G.MONS:
+            break
+    if unsafe and first is not None and first in G.SHOPKEEPER:
+        return False
+    return unsafe
+
+
 def get_potential_wand_usages(agent, monsters, dy, dx):
     ret = []
     if missiles_risk_the_watch(agent):
+        return ret
+    if shop_line_unsafe(agent, monsters, dy, dx):
         return ret
     player_hp_ratio = agent.blstats.hitpoints / agent.blstats.max_hitpoints
     # TODO: also get items recursively from bags

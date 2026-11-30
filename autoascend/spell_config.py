@@ -20,7 +20,9 @@ CAST_DISTANCE_PENALTY = 1.5
 # line, or a shopkeeper is in sight within SHOP_GUARD_DIST squares (a hit shopkeeper turns hostile and kills a Wizard)
 OVERSHOOT_GUARD = True
 # a gas spore (blast radius 1) is bolted only from at least this many squares away (0: no rule, as in the E build)
-SPORE_MIN_DIST = 0
+# SPOREDIST (spd1, 2026-11-30): 2 -- kig1 logs: 1510 of 1812 force bolts at gas spores were cast from distance 1
+# (blast radius 1, 4d6), 404 of them at <= 14 HP; 19 wizard early deaths by the explosion of 1440 episodes
+SPORE_MIN_DIST = 2
 SHOP_GUARD_DIST = 10
 CAST_PET_PENALTY = 40
 CAST_PEACEFUL_PENALTY = 200

@@ -83,7 +83,7 @@ class KnownItemsGuard:
     def _in_scope(self):
         agent = self.agent
         dive = self.dive
-        if not dive.diving:
+        if not dive.diving and not getattr(jf_config, 'KIGRIND', False):
             return False
         level = agent.current_level()
         if level.dungeon_number not in (Level.DUNGEONS_OF_DOOM, Level.GNOMISH_MINES, GEHENNOM):
@@ -171,6 +171,14 @@ class KnownItemsGuard:
                     return it
         return None
 
+    def _scare_scroll(self):
+        """KIGRIND_SCARE: a known scroll of scare monster that is not known cursed (a cursed one wakes and angers)."""
+        for it in self.agent.inventory.items:
+            if it.category == nh.SCROLL_CLASS and it.is_unambiguous() and it.object.name == 'scare monster' and \
+                    it.status != Item.CURSED:
+                return it
+        return None
+
     def _unpaid(self):
         """Shop goods in the pack: a teleport out of the shop is theft (the shopkeeper and the Kops come after us)."""
         from .item import flatten_items
@@ -228,6 +236,11 @@ class KnownItemsGuard:
             wand, _ = mino._wand(('teleportation',))
             if wand is not None:
                 yield ('zapself', wand, 'known wand of teleportation at ourselves')
+        # KIGRIND_SCARE: scare what is next to us (not confused: a confused read only wakes them)
+        if getattr(jf_config, 'KIGRIND_SCARE', False) and adjacent and not agent.character.prop.confusion:
+            scroll = self._scare_scroll()
+            if scroll is not None:
+                yield ('read', scroll, 'known scroll of scare monster')
         # 4. a hole
         if not stalker and mino._diggable():
             wand = dive._dig_wand()

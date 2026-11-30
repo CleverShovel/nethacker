@@ -1835,6 +1835,13 @@ DEEP_WAND_TEST = False
 KNOWN_ITEMS = True
 KNOWN_ITEMS_BURST_TURNS = 2
 KNOWN_ITEMS_BURST_FRAC = 0.5
+# KIGRIND (kig1, 2026-11-29): the KNOWN_ITEMS lane also outside the dive (the grind / tour), where 2/3 of the early deaths
+# that still carried a known escape item happened (200 of 864 early deaths had one at the fatal crisis: scare monster 58,
+# wand of digging 40, sleep 25, teleportation 25, healing 18; the lane never fired in 170 of those episodes).
+# KIGRIND_SCARE: read a known, not known-cursed scroll of scare monster with a hostile next to us (read.c: every monster
+# in view that fails resist() flees), after the stairs and teleport options.
+KIGRIND = True
+KIGRIND_SCARE = True
 KNOWN_ITEMS_RAY_RUN = 6      # free squares behind the target before a sleep/fire/lightning ray is safe from its bounce
 #
 # WELD_HOLD (with WELD_PRAY): welded to a cursed two-hander while diving (the first apply of a dwarvish mattock of

@@ -1346,6 +1346,17 @@ TC_DIP = True
 # a ring known (or proven by a TC prompt) to give teleport control goes on and stays on: a level teleporter stepped on
 # anywhere in the Dungeons is then the Valley (6% of games step on one)
 TC_WEAR = True
+# SLOWDIG (sld1, 2026-12-01): put on a known, not known-cursed ring of slow digestion on a free finger and keep it on
+# (power_route._wear_sd_ready). 172 of 1440 spd1 wizard episodes carried the starting (identified, uncursed) ring and
+# never wore it; 17 of their 48 early deaths came while Fainting. eat.c gethungry: worn, it burns 1 nutrition per 20
+# turns (its own ring hunger) instead of 1 per turn.
+SLOWDIG = True
+# INVSELF (inv1, 2026-12-03): zap a known wand of make invisible (12 of 59 wizard kits) at ourselves at the first quiet moment
+# (no hostile within 2; at most 2 tries): zap.c zapyourself -> HInvis |= FROMOUTSIDE, permanent and free. A monster that
+# can't see us re-guesses our square each time we move (monmove.c set_apparxy: ours 1 time in 3), so much of the early melee
+# (rothes, dwarves, jackals, rats, hill orcs) misses. A shopkeeper turns an invisible hero away at the door ('Invisible
+# customers are not welcome!'): that door is closed to us like the pick-axe refusal (agent._update_level_shops / walkable).
+INVSELF = True
 # identify by reading outside the castle at quiet moments (no hostile within 6, HP >= 60%, not Weak): known identify
 # scrolls and unknown stacks of 2+ while unknown rings/wands/potions or a teleport scroll of unknown BUC are carried
 TC_DIVE_ID = True

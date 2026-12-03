@@ -42,6 +42,7 @@ from .strategy import Strategy
 
 TC_RING = O.from_name('teleport control', nh.RING_CLASS)
 LEV_RING = O.from_name('levitation', nh.RING_CLASS)
+SD_RING = O.from_name('slow digestion', nh.RING_CLASS)
 TELE_SCROLL = O.from_name('teleportation', nh.SCROLL_CLASS)
 IDENTIFY_SCROLL = O.from_name('identify', nh.SCROLL_CLASS)
 CONFUSE_SCROLL = O.from_name('confuse monster', nh.SCROLL_CLASS)
@@ -917,6 +918,36 @@ def _wear_tc_ready(agent):
     return ring
 
 
+def _wear_sd_ready(agent):
+    """SLOWDIG: a known ring of slow digestion, not known cursed and not worn, with a finger free (never takes one from
+    another ring): put it on and keep it on."""
+    if not getattr(jf_config, 'SLOWDIG', False) or agent.character.prop.polymorph:
+        return None
+    if agent.blstats.time < state(agent).puton_block_until:
+        return None
+    worn = worn_rings(agent)
+    if len(worn) >= 2 or any(r.is_unambiguous() and r.object == SD_RING for r in worn):
+        return None
+    if _hostiles_within(agent, 2):
+        return None
+    return next((i for i in _items(agent) if i.category == nh.RING_CLASS and not i.equipped and i.is_unambiguous() and
+                 i.object == SD_RING and not known_cursed(i)), None)
+
+
+def _invself_ready(agent):
+    """INVSELF: a known wand of make invisible, not known empty or cursed, while we are visible (castle_cross.note_message
+    tracks 'can't see yourself'): zap it at ourselves at a quiet moment. At most 2 tries per game."""
+    if not getattr(jf_config, 'INVSELF', False) or getattr(agent, '_cfp_invis', False) or agent.character.prop.polymorph:
+        return None
+    if getattr(state(agent), 'invself_tries', 0) >= 2 or _hostiles_within(agent, 2):
+        return None
+    if any(i.is_armor() and i.equipped and 'mummy wrapping' in (i.text or '') for i in _items(agent)):
+        return None
+    return next((i for i in _items(agent) if i.category == nh.WAND_CLASS and i.is_unambiguous() and
+                 i.object.name == 'make invisible' and not agent.inventory.is_known_empty(i) and
+                 i.comment != 'EMPT' and not known_cursed(i)), None)
+
+
 def _gamble_rings(agent):
     """Unknown rings that may give TC, best first: not known cursed (it would stay on a finger), then untried."""
     st = state(agent)
@@ -1345,7 +1376,8 @@ def _ready(agent):
     try:
         return bool(_altar_pickup_ready(agent) or
                     _jump_ready(agent) or _dip_ready(agent) or _unholy_ready(agent) is not None or
-                    _wear_tc_ready(agent) or _gamble_ready(agent) or
+                    _wear_tc_ready(agent) or _wear_sd_ready(agent) is not None or _invself_ready(agent) is not None or
+                    _gamble_ready(agent) or
                     _altar_ready(agent) or _dive_id_ready(agent) or _ring_test_ready(agent))
     except Exception as e:   # a readiness check must never break the preempt loop
         agent.log(f'PROUTE check failed: {e!r}')
@@ -1375,6 +1407,19 @@ def _one_step(agent):
             _remove(agent, _spare_ring(agent))
         else:
             _put_on(agent, ring, 'teleport control, kept on')
+        return True
+    ring = _wear_sd_ready(agent)
+    if ring is not None:
+        _put_on(agent, ring, 'slow digestion, kept on (SLOWDIG)')
+        return True
+    wand = _invself_ready(agent)
+    if wand is not None:
+        st = state(agent)
+        st.invself_tries = getattr(st, 'invself_tries', 0) + 1
+        _log(agent, f'zapping {wand.text!r} at ourselves (INVSELF)')
+        agent.zap(wand, '.')
+        _log(agent, f'INVSELF zapped: {(agent.message or "")[:120]!r} invisible={getattr(agent, "_cfp_invis", False)}')
+        agent.inventory.items.update(force=True)
         return True
     if _castle_gamble_step(agent):
         return True

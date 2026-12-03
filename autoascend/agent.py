@@ -845,7 +845,8 @@ class Agent:
                 level.item_count[y, x] = 0
 
     _DIG_TOOL_REFUSED = re.compile(r'leave (?:your|the) (?:pick-axe|mattock|digging tool)s? outside|'
-                                   r'to let you in with your (?:pick-axe|mattock|digging tool)')
+                                   r'to let you in with your (?:pick-axe|mattock|digging tool)|'
+                                   r'Invisible customers are not welcome')   # INVSELF
 
     def _carries_digging_tool(self):
         return any(o.name in ('pick-axe', 'dwarvish mattock')
@@ -2392,7 +2393,7 @@ class Agent:
         # is closed to us -- when standing in it, the squares on the shopkeeper's side of it.
         # (Only the door: AutoAscend's shop mask can leak through a door into the corridors.)
         if level.dig_tool_refused is not None and self.blstats.time - level.dig_tool_refused < 5000 and \
-                self._carries_digging_tool():
+                (self._carries_digging_tool() or (getattr(jf_config, 'INVSELF', False) and getattr(self, '_cfp_invis', False))):
             for (dy, dx), (iy, ix) in level.refused_doors.items():
                 if (dy, dx) != (y, x):
                     walkable[dy, dx] = False

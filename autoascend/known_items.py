@@ -77,6 +77,7 @@ class KnownItemsGuard:
         self._attempts = {}   # (kind, item glyph) -> (turn, tries in that turn)
         self._blocked = {}    # (kind, item glyph) -> turn until which that action isn't planned
         self.uses = 0         # actions taken (logged)
+        self._self_fast = False  # WANDSPEED: a wand of speed monster was zapped at us (intrinsic Fast)
 
     # ------------------------------------------------------------------ state
 
@@ -213,6 +214,26 @@ class KnownItemsGuard:
             n += 1
         return n
 
+    def _speed_wand_plan(self):
+        """WANDSPEED: zap a known wand of speed monster at ourselves once, when no hostile is close."""
+        if self._self_fast or not getattr(jf_config, 'WANDSPEED', False):
+            return None
+        agent = self.agent
+        wand = None
+        for it in agent.inventory.items:
+            if it.is_wand() and it.is_unambiguous() and it.object.name == 'speed monster' and                     it.text not in agent.inventory.empty_wands:
+                wand = it
+                break
+        if wand is None:
+            return None
+        pos = (int(agent.blstats.y), int(agent.blstats.x))
+        if any(_cheb((m[1], m[2]), pos) <= jf_config.WANDSPEED_QUIET for m in agent.get_visible_monsters()):
+            return None
+        plan = ('zapself', wand, 'WANDSPEED known wand of speed monster at ourselves')
+        if self._blocked.get(self._block_key(plan), -1) >= agent.blstats.time:
+            return None
+        return plan + (([], 'quiet', 0),)
+
     # ------------------------------------------------------------------ the plan
 
     def _candidates(self, adjacent, why, loss):
@@ -297,7 +318,9 @@ class KnownItemsGuard:
         if not jf_config.KNOWN_ITEMS or not self._in_scope():
             return None
         danger = self._danger()
-        if danger is None or self.mino._prayer_first():
+        if danger is None:
+            return self._speed_wand_plan()
+        if self.mino._prayer_first():
             return None
         turn = self.agent.blstats.time
         for plan in self._candidates(*danger):
@@ -348,6 +371,12 @@ class KnownItemsGuard:
                     self.mino._noteleport.add(key)
                 raise
             agent.log(f'KNOWN_ITEMS zap -> {(agent.message or "")[:160]!r}')
+            if 'WANDSPEED' in why:
+                msg = agent.message or ''
+                self._self_fast = True   # one zap per game, whatever it printed (no loop on an odd message)
+                if 'Nothing happens' in msg or 'You wrest' in msg:
+                    agent.inventory.empty_wands.add(arg.text)
+                agent.log(f'WANDSPEED fast={"speed up" in msg or "more natural" in msg} at T{agent.blstats.time}')
             if _NOTELEPORT in (agent.message or ''):
                 self.mino._noteleport.add(key)
             agent.inventory.items.update(force=True)

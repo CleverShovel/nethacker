@@ -3343,7 +3343,7 @@ class Agent:
 
         # TODO: read intrinsics
         if self.character.race != Character.ORC and permonst.mflags1 & MON.M1_POIS != 0 and not starving and \
-                not poison_ok:
+                not poison_ok and not self._poisres_ok(permonst):
             return False
 
         # TODO: read intrinsics
@@ -3351,6 +3351,11 @@ class Agent:
             return False
 
         if permonst.mflags2 & MON.M2_WERE != 0:
+            return False
+
+        # WANDSPEED: eat.c cpostfx PM_QUANTUM_MECHANIC toggles intrinsic Fast ('You seem slower.') -- it would take away
+        # the speed our own wand of speed monster gave us
+        if getattr(permonst, 'mname', '') == 'quantum mechanic' and                 getattr(getattr(self.global_logic, 'known', None), '_self_fast', False):
             return False
 
         # polymorph
@@ -3412,6 +3417,21 @@ class Agent:
             return False
 
         return True
+
+    def _poisres_ok(self, permonst):
+        """POISRES_EAT: a poisonous corpse is fine once we are poison resistant, or worth its poison at high HP when it
+        can convey the resistance (eat.c givit: killer bee / scorpion 1 in 4 outright, else mlevel/15 -- mlevel >= 3)."""
+        if not jf_config.POISRES_EAT:
+            return False
+        if getattr(self.character, 'poison_resistant', False):
+            return True
+        bl = self.blstats
+        if bl.hitpoints < max(jf_config.POISRES_EAT_MIN_HP, jf_config.POISRES_EAT_HP_FRAC * bl.max_hitpoints):
+            return False
+        if not getattr(permonst, 'mconveys', 0) & 0x20:     # MR_POISON
+            return False
+        return permonst.mname in ('killer bee', 'scorpion') or \
+            getattr(permonst, 'mlevel', 0) >= jf_config.POISRES_EAT_MIN_LEVEL
 
     RESERVE_CORPSE_IDS = frozenset(MON.id_from_name(n) for n in ('lichen', 'lizard'))
 
@@ -3544,6 +3564,11 @@ class Agent:
                             yielded = True
                             yield True
                         ate = True
+                        if jf_config.POISRES_EAT and self.character.race != Character.ORC and \
+                                MON.permonst(monster_id).mflags1 & MON.M1_POIS != 0:
+                            self.log(f'POISRES ate a {MON.permonst(monster_id).mname} corpse (resistant '
+                                     f'{getattr(self.character, "poison_resistant", False)}, hp {self.blstats.hitpoints}/'
+                                     f'{self.blstats.max_hitpoints}, hunger {self.blstats.hunger_state})')
                         self.inventory.eat(item)
 
             # CAMP_EAT (square_ok): a walk that found nothing to eat drops the record, or the walk repeats

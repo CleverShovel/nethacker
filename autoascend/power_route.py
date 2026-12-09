@@ -43,6 +43,7 @@ from .strategy import Strategy
 TC_RING = O.from_name('teleport control', nh.RING_CLASS)
 LEV_RING = O.from_name('levitation', nh.RING_CLASS)
 SD_RING = O.from_name('slow digestion', nh.RING_CLASS)
+REGEN_RING = O.from_name('regeneration', nh.RING_CLASS)
 TELE_SCROLL = O.from_name('teleportation', nh.SCROLL_CLASS)
 IDENTIFY_SCROLL = O.from_name('identify', nh.SCROLL_CLASS)
 CONFUSE_SCROLL = O.from_name('confuse monster', nh.SCROLL_CLASS)
@@ -934,6 +935,28 @@ def _wear_sd_ready(agent):
                  i.object == SD_RING and not known_cursed(i)), None)
 
 
+def _regen_ready(agent):
+    """REGEN: ('on', ring) to put a known ring of regeneration on while hurt, ('off', ring) to take it off at full HP."""
+    if not getattr(jf_config, 'REGEN', False) or agent.character.prop.polymorph:
+        return None
+    bl = agent.blstats
+    worn = [r for r in worn_rings(agent) if r.is_unambiguous() and r.object == REGEN_RING]
+    if worn:
+        r = worn[0]
+        if known_cursed(r) or bl.time < getattr(state(agent), 'regen_off_block', -1):
+            return None
+        if bl.hitpoints >= bl.max_hitpoints and not _hostiles_within(agent, 3):
+            return ('off', r)
+        return None
+    if bl.time < state(agent).puton_block_until or len(worn_rings(agent)) >= 2:
+        return None
+    if bl.hitpoints >= 0.7 * bl.max_hitpoints or bl.hunger_state >= 2 or _hostiles_within(agent, 2):
+        return None
+    r = next((i for i in _items(agent) if i.category == nh.RING_CLASS and not i.equipped and i.is_unambiguous() and
+              i.object == REGEN_RING and not known_cursed(i)), None)
+    return ('on', r) if r is not None else None
+
+
 def _invself_ready(agent):
     """INVSELF: a known wand of make invisible, not known empty or cursed, while we are visible (castle_cross.note_message
     tracks 'can't see yourself'): zap it at ourselves at a quiet moment. At most 2 tries per game."""
@@ -1377,6 +1400,7 @@ def _ready(agent):
         return bool(_altar_pickup_ready(agent) or
                     _jump_ready(agent) or _dip_ready(agent) or _unholy_ready(agent) is not None or
                     _wear_tc_ready(agent) or _wear_sd_ready(agent) is not None or _invself_ready(agent) is not None or
+                    _regen_ready(agent) is not None or
                     _gamble_ready(agent) or
                     _altar_ready(agent) or _dive_id_ready(agent) or _ring_test_ready(agent))
     except Exception as e:   # a readiness check must never break the preempt loop
@@ -1411,6 +1435,17 @@ def _one_step(agent):
     ring = _wear_sd_ready(agent)
     if ring is not None:
         _put_on(agent, ring, 'slow digestion, kept on (SLOWDIG)')
+        return True
+    rg = _regen_ready(agent)
+    if rg is not None:
+        bl = agent.blstats
+        if rg[0] == 'on':
+            _put_on(agent, rg[1], f'regeneration while hurt, HP {bl.hitpoints}/{bl.max_hitpoints} (REGEN)')
+        else:
+            _log(agent, f'REGEN off at full HP {bl.hitpoints}/{bl.max_hitpoints}')
+            _remove(agent, rg[1])
+            if any(r.is_unambiguous() and r.object == REGEN_RING for r in worn_rings(agent)):
+                state(agent).regen_off_block = bl.time + 1000   # it stayed on (cursed): stop trying
         return True
     wand = _invself_ready(agent)
     if wand is not None:

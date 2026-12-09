@@ -891,7 +891,8 @@ class Inventory:
             else:
                 self.agent.step(A.Command.EAT)
             if item in self.items.all_items:
-                while re.search('There (is|are)[a-zA-Z0-9- ]* here; eat (it|one)\?', self.agent.message):
+                while re.search(r'There (is|are) [^;]* here; eat (it|one)\?' if jf_config.BUGFIX_EAT_PROMPT else
+                                'There (is|are)[a-zA-Z0-9- ]* here; eat (it|one)\?', self.agent.message):
                     self.agent.type_text('n')
                 self.agent.type_text(letter)
                 return True

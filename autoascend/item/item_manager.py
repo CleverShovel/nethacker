@@ -115,6 +115,7 @@ class ItemManager:
 
         for item in self.agent.inventory.items_below_me:
             if item.shop_status == Item.FOR_SALE and not item.is_unambiguous() and len(item.glyphs) == 1 and \
+                    (item.price > 0 or not jf_config.BUGFIX_TRUNC) and \
                     isinstance(item.objs[0], (O.Armor, O.Ring, O.Wand, O.Scroll, O.Potion, O.Tool)):
                 # TODO: not an artifact
                 # TODO: Base price of partly eaten food, uncursed water, and (x:-1) wands is 0.
@@ -262,6 +263,15 @@ class ItemManager:
 
         assert category not in [nh.RANDOM_CLASS]
 
+        # BUGFIX_TRUNC: a line cut at the screen width ends inside a parenthesis
+        trunc_shop = ''
+        if jf_config.BUGFIX_TRUNC and text.count('(') > text.count(')'):
+            cut = text.rfind('(')
+            tail = text[cut:]
+            if tail.startswith('(for') or tail.startswith('(unp'):
+                trunc_shop = 'unpaid' if tail.startswith('(unp') else 'for sale'
+            text = text[:cut].rstrip()
+
         matches = re.findall(
             r'^(a|an|the|\d+)'
             r'( empty)?'
@@ -291,6 +301,8 @@ class ItemManager:
             _, info, _,
             _, shop_status, _, _, shop_price
         ) = matches[0]
+        if trunc_shop and not shop_status:
+            shop_status = trunc_shop   # no price: 0 below
         # TODO: effects, uses
 
         # rings: a foocubus puts one on (s6 dive): an unparsed '(on right hand)' blinded the whole inventory

@@ -386,6 +386,13 @@ LIZARD_KEEP = True
 ARMOR_UP = True
 # eat poisonous corpses (not only when Weak) at HP >= max(POISON_EATS_MIN_HP, 60%) during the tour
 POISON_EATS = False
+# POISRES_EAT (non-orcs): eat a poisonous corpse that can convey poison resistance (eat.c givit: killer bee / scorpion
+# 1 in 4 outright, else mlevel/15) when mlevel >= POISRES_EAT_MIN_LEVEL or a bee/scorpion, at HP >= max(MIN_HP,
+# HP_FRAC * max); the poison (4 in 5: -1d4 Str, -1d15 HP) is the price. Once 'You feel healthy.' -- every poisonous corpse.
+POISRES_EAT = True
+POISRES_EAT_MIN_LEVEL = 3
+POISRES_EAT_MIN_HP = 20
+POISRES_EAT_HP_FRAC = 0.6
 POISON_EATS_MIN_HP = 40
 # carry up to this many lichen/lizard corpses as a food reserve instead of eating them off the floor while not
 # Weak (0: off)
@@ -1357,6 +1364,10 @@ SLOWDIG = True
 # (rothes, dwarves, jackals, rats, hill orcs) misses. A shopkeeper turns an invisible hero away at the door ('Invisible
 # customers are not welcome!'): that door is closed to us like the pick-axe refusal (agent._update_level_shops / walkable).
 INVSELF = True
+# REGEN (rgn1, 2026-12-04): a known ring of regeneration (wizard kits ~7%) goes on a free finger when HP < 70% of max and
+# comes off at full HP (attrib/allmain.c: worn, +1 HP every turn; eat.c gethungry: it burns 1 nutrition every other turn,
+# so it is worn only while hurt). Not put on while Weak or worse, or with a hostile within 2; never frees a finger for it.
+REGEN = True
 # identify by reading outside the castle at quiet moments (no hostile within 6, HP >= 60%, not Weak): known identify
 # scrolls and unknown stacks of 2+ while unknown rings/wands/potions or a teleport scroll of unknown BUC are carried
 TC_DIVE_ID = True
@@ -1853,6 +1864,12 @@ KNOWN_ITEMS_BURST_FRAC = 0.5
 # in view that fails resist() flees), after the stairs and teleport options.
 KIGRIND = True
 KIGRIND_SCARE = True
+# WANDSPEED (zsf1, 2026-12-07): a known wand of speed monster (wizard kits ~5.5%) is zapped at ourselves once, at the
+# first quiet moment (no hostile within WANDSPEED_QUIET squares, not in KNOWN_ITEMS danger): zap.c zapyourself
+# WAN_SPEED_MONSTER sets HFast |= FROMOUTSIDE ('You speed up.'): permanent intrinsic Fast (speed 12 -> ~16 on average,
+# mcalcmove: an extra move 2 turns in 3). The wand keeps its other charges.
+WANDSPEED = True
+WANDSPEED_QUIET = 3
 KNOWN_ITEMS_RAY_RUN = 6      # free squares behind the target before a sleep/fire/lightning ray is safe from its bounce
 #
 # WELD_HOLD (with WELD_PRAY): welded to a cursed two-hander while diving (the first apply of a dwarvish mattock of
@@ -2029,6 +2046,13 @@ EARTH_BOX_REACH = 4           # boxed: the BFS reaches at most this many squares
                               # 2-square pocket in a maze corridor, boulders at both ends)
 EARTH_BOX_WAIT = 20           # the same pocket this many turns first (a pet or monster in the way moves on by itself)
 EARTH_BOX_PRAY_GAP = 1000     # the stuck prayer: at least this many turns since the last prayer (rnz(350) tail)
+# BUGFIX_TRUNC: a shop item line cut at the screen width ('a paperback book named The Amazing Maurice and His Educated
+# Rodents (for s', 74 chars) failed the item parser on every look: elf published seed 1 stuck on Dlvl 3-5 in 12 of 24
+# sld1 salts. Drop the cut parenthesis, keep for sale / unpaid with no price.
+BUGFIX_TRUNC = True
+# BUGFIX_EAT_PROMPT: eating from the pack, the floor prompt 'There is a wererat corpse named #old here; eat it?' did
+# not match '[a-zA-Z0-9- ]*' and got the pack letter: a turn-inactivity loop that aborted the episode (elf seed 9)
+BUGFIX_EAT_PROMPT = True
 # TRAP_CHOKE (off): a known trap of a kind the BFS never walks (agent.UNSAFE_TRAPS stay shut even when AutoAscend
 # relents on traps, SAFE_TRAP_WALK) can seal the only way between us and every staircase of the level, for good: the
 # tour has no trap fallback at all (TRAP_LAST_RESORT is dive-only), and the dive's opens only the safe kinds. Fresh sets:

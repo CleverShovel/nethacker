@@ -175,6 +175,25 @@ AT_FOCUS = 10
 # Elbereth square the cast needs a line with no other hostile within FB_FOCUS_TAIL squares behind the target.
 FB_FOCUS = True
 FB_FOCUS_TAIL = 10
+# HOSTILE_RECHECK (monster_tracker._recheck_attackers): the peaceful mask is carried from square to square by the glyph and
+# re-read from the game only when the tracking is ambiguous, but a peaceful that turns hostile (mon.c setmangry: hit by
+# our bolt or a gas spore blast; an untamed former pet) keeps its glyph. mhitu.c names the attacker of the hero with
+# '!' right after the verb ('The kitten bites!'; at another monster: 'bites the jackal.'), so the only adjacent
+# monster of that name that the mask calls peaceful is the attacker and is hostile.
+HOSTILE_RECHECK = True
+# ALTAR_NO_ENGRAVE (agent.can_engrave): engrave.c on an altar writes nothing ('You make a motion towards the altar')
+# and calls altar_wrath: Luck -1 on a cross-aligned altar (prayers then fail), -1 alignment and Wis on our own.
+ALTAR_NO_ENGRAVE = True
+# LMINION_ELBERETH (dive._ignores_elbereth / _melee_ignores_elbereth): monmove.c onscary returns FALSE for is_lminion()
+# before looking at the engraving: Aleax, Angel, couatl, ki-rin, Archon (M2_MINION, all lawful) melee through Elbereth.
+LMINION_ELBERETH = True
+# KITXP (inventory.read_enchant_weapon / quaff_gain_energy): the Wizard's kit (u_init.c: 3 random scrolls, 3 potions)
+# holds enchant weapon in 6 of the 15 published ids and gain energy in 2, all known, never used. Read enchant weapon on
+# the wielded weapon while it is +5 or less (read.c chwepon: above +5 it evaporates 2 times in 3); uncursed +1, blessed
+# +rnd(3 - spe/3): the quarterstaff's d6 kills the grind's monsters faster. Quaff gain energy (potion.c: max Pw +
+# rnd(5)+1, Pw + 3x that; blessed more): more force bolts. Both at the first moment with no hostile within 6.
+KITXP_ENCHWEP = True
+KITXP_GAINEN = True
 # with AT_ELBERETH_FIX: the dig out gives way to the fight for an ignorer this many steps away (1: adjacent only)
 AT_DIG_RADIUS = 2
 # LAST_RESORT: pray at critical HP beside a hostile once this many turns have passed since the last prayer

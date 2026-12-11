@@ -5,14 +5,18 @@ import numpy as np
 from nle.nethack import actions as A
 
 from .kernels import figure_out_monster_movement
-from .. import utils
+from .. import jf_config, utils
 from ..exceptions import AgentPanic
-from ..glyph import C, G
+from ..glyph import C, G, MON
 
 
 class MonsterTracker:
     _UNSEEN_ATTACK = re.compile(r"\bIt (?:hits|bites|misses|just misses|stings|touches|butts|kicks|claws|"
                                 r"thrusts|swings|lashes|squeezes|gores|pummels|scratches|stabs|zaps|casts|spits)")
+
+    # HOSTILE_RECHECK: mhitu.c hitmsg / missmu at the hero (the verb ends with '!')
+    _HIT_US = re.compile(r"\bThe ([a-z][a-z' -]*?) (?:bites|hits|kicks|butts|claws|scratches|touches|stings|misses|"
+                         r"just misses)!")
 
     def __init__(self, agent):
         self.agent = agent
@@ -24,6 +28,26 @@ class MonsterTracker:
         self._last_glyphs = None
         self.peaceful_monster_mask = np.zeros((C.SIZE_Y, C.SIZE_X), bool)
         self.monster_mask = np.zeros((C.SIZE_Y, C.SIZE_X), bool)
+
+    def _recheck_attackers(self):
+        """HOSTILE_RECHECK: clear the peaceful mark of the one adjacent monster named by an attack-on-us message."""
+        names = set(self._HIT_US.findall(self.agent.message or ''))
+        if not names:
+            return
+        y0, x0 = int(self.agent.blstats.y), int(self.agent.blstats.x)
+        found = {}
+        for y in range(max(y0 - 1, 0), min(y0 + 2, C.SIZE_Y)):
+            for x in range(max(x0 - 1, 0), min(x0 + 2, C.SIZE_X)):
+                g = self.agent.glyphs[y, x]
+                if (y, x) == (y0, x0) or not MON.is_monster(g):
+                    continue
+                nm = MON.permonst(g).mname
+                if nm in names:
+                    found.setdefault(nm, []).append((y, x))
+        for nm, sq in found.items():
+            if len(sq) == 1 and self.peaceful_monster_mask[sq[0]]:
+                self.peaceful_monster_mask[sq[0]] = False
+                self.agent.log(f'HOSTILE_RECHECK the {nm} at {sq[0]} attacked us: hostile')
 
     def take_all_monsters(self):
         if utils.any_in(self.agent.glyphs, G.SWALLOW):
@@ -87,6 +111,8 @@ class MonsterTracker:
             else:
                 self.peaceful_monster_mask = new_peaceful_mons
         # TODO: on hallu no monsters are peaceful
+        if jf_config.HOSTILE_RECHECK and self.peaceful_monster_mask.any() and not self.agent.character.prop.hallu:
+            self._recheck_attackers()
 
         # an unseen monster ('I': felt while blind, or an invisible one) next to where a shopkeeper stood in
         # the last 30 turns is presumed to be him -- neither attacked nor walked into (a move into an 'I'

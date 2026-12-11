@@ -2291,7 +2291,21 @@ class Agent:
                 self._futile_logged = self.blstats.time
                 self.log('ELBERETH_FUTILE: no Elbereth while hallucinating')
             return False
+        if jf_config.ALTAR_NO_ENGRAVE and self._standing_on_altar():
+            if self.blstats.time - getattr(self, '_altar_engr_logged', -1000) >= 50:
+                self._altar_engr_logged = self.blstats.time
+                self.log('ALTAR_NO_ENGRAVE no Elbereth on an altar')
+            return False
         return (self.blstats.y, self.blstats.x) != self._forbidden_engrave_position
+
+    def _standing_on_altar(self):
+        """ALTAR_NO_ENGRAVE: our square is a known altar (our own glyph covers it; the level map keeps it)."""
+        try:
+            lvl = self.current_level()
+            y, x = int(self.blstats.y), int(self.blstats.x)
+            return (y, x) in lvl.altars or int(lvl.objects[y, x]) in G.ALTAR
+        except Exception:
+            return False
 
     def engrave(self, text):
         assert '\r' not in text

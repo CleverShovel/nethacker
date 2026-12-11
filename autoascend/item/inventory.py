@@ -1691,6 +1691,52 @@ class Inventory:
             agent.step(A.Command.READ, gen())
         self.items.update(force=True)
 
+    @utils.debug_log('inventory.read_enchant_weapon')
+    @Strategy.wrap
+    def read_enchant_weapon(self):
+        """KITXP_ENCHWEP: read a known scroll of enchant weapon (not known cursed) on the wielded weapon while it is +5
+        or less, the read plain (not confused, blind, stunned or hallucinating). One try per 20 turns."""
+        agent = self.agent
+        prop = agent.character.prop
+        if not jf_config.KITXP_ENCHWEP or prop.blind or prop.confusion or prop.stun or prop.hallu or prop.polymorph or \
+                agent.blstats.time < getattr(self, '_enchwep_until', -1):
+            yield False
+        main = self.items.main_hand
+        scrolls = [i for i in self.items if i.category == nh.SCROLL_CLASS and i.is_unambiguous() and
+                   i.object.name == 'enchant weapon' and i.status != Item.CURSED and 'unpaid' not in (i.text or '')]
+        if not scrolls or main is None or not main.is_weapon() or (main.modifier or 0) > 5:
+            yield False
+        yield True
+        self._enchwep_until = agent.blstats.time + 20
+        letter = self.items.get_letter(scrolls[0])
+        agent.log(f'KITXP reading {scrolls[0].text!r} on {main.text!r}')
+
+        def gen():
+            if 'What do you want to read?' in agent.single_message:
+                yield letter
+        with agent.atom_operation():
+            agent.step(A.Command.READ, gen())
+        self.items.update(force=True)
+
+    @utils.debug_log('inventory.quaff_gain_energy')
+    @Strategy.wrap
+    def quaff_gain_energy(self):
+        """KITXP_GAINEN: quaff a known potion of gain energy (not known cursed). One try per 20 turns."""
+        agent = self.agent
+        prop = agent.character.prop
+        if not jf_config.KITXP_GAINEN or prop.hallu or prop.polymorph or \
+                agent.blstats.time < getattr(self, '_gainen_until', -1):
+            yield False
+        pots = [i for i in self.items if i.category == nh.POTION_CLASS and i.is_unambiguous() and
+                i.object.name == 'gain energy' and i.status != Item.CURSED and 'unpaid' not in (i.text or '')]
+        if not pots:
+            yield False
+        yield True
+        self._gainen_until = agent.blstats.time + 20
+        agent.log(f'KITXP quaffing {pots[0].text!r} pw={agent.blstats.energy}/{agent.blstats.max_energy}')
+        self.quaff(pots[0])
+        self.items.update(force=True)
+
     @utils.debug_log('inventory.wear_best_stuff')
     @Strategy.wrap
     def wear_best_stuff(self):

@@ -2144,7 +2144,19 @@ class DiveLogic:
         mlet = getattr(mon, 'mlet', '')
         cls = ord(mlet) if isinstance(mlet, str) and len(mlet) == 1 else -1
         name = getattr(mon, 'mname', '')
+        if self._lminion(mon):
+            return True
         return cls in (MON.S_HUMAN, MON.S_DRAGON) or name in ('minotaur', 'unknown') or name in RANGED_MONSTERS
+
+    def _lminion(self, mon):
+        """LMINION_ELBERETH: an M2_MINION monster (the A class, generated lawful) is not scared by Elbereth."""
+        if not jf_config.LMINION_ELBERETH or not int(getattr(mon, 'mflags2', 0) or 0) & MON.M2_MINION:
+            return False
+        t = self.agent.blstats.time
+        if t - getattr(self, '_lminion_logged', -1000) >= 50:
+            self._lminion_logged = t
+            self.agent.log(f'LMINION_ELBERETH {getattr(mon, "mname", "?")} ignores Elbereth')
+        return True
 
     # DIVE_SLEEPERS: the entry messages of the rooms mkroom.c fill_zoo fills with sleeping monsters (hack.c check_special_room)
     _SLEEP_ROOM = re.compile(r"Welcome to David's treasure zoo|opulent throne room|military barracks|giant beehive|"
@@ -2215,6 +2227,8 @@ class DiveLogic:
         name = getattr(mon, 'mname', '')
         if name == 'unknown':
             return self.agent.blstats.time - self._hurt_on_elbereth <= 3
+        if self._lminion(mon):
+            return True
         return cls == MON.S_HUMAN or name == 'minotaur'
 
     def _scare_ignores(self, mon):

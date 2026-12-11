@@ -1132,6 +1132,11 @@ class GlobalLogic:
                            not self.dive._near_hostiles(radius=6)),
                 self.agent.inventory.read_enchant_armor().every(10)
                 .condition(lambda: jf_config.ARMOR_UP and not self.dive._near_hostiles(radius=6)),
+                # KITXP: the kit's enchant weapon and gain energy, at the first quiet moment
+                self.agent.inventory.read_enchant_weapon().every(10)
+                .condition(lambda: jf_config.KITXP_ENCHWEP and not self.dive._near_hostiles(radius=6)),
+                self.agent.inventory.quaff_gain_energy().every(10)
+                .condition(lambda: jf_config.KITXP_GAINEN and not self.dive._near_hostiles(radius=6)),
                 # opp-items (GENOCIDE_POLICY): a known scroll of genocide proven not cursed is read at once
                 opp_items.read_strategy(self.agent),
                 # SUPPLY_TOWN: last of the layer (it runs for hundreds of turns): walk into every Minetown shop

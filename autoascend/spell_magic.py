@@ -102,6 +102,23 @@ def _overshoot_unsafe(agent, monsters, dy, dx, dist):
     return False
 
 
+def _tail_has_other(agent, monsters, dy, dx, dist, target):
+    """FB_FOCUS: another hostile on the bolt's line within FB_FOCUS_TAIL squares past the target."""
+    from . import jf_config
+    others = {(m[1], m[2]) for m in monsters if m is not target}
+    y0, x0 = agent.blstats.y, agent.blstats.x
+    walkable = agent.current_level().walkable
+    for d in range(dist + 1, dist + 1 + jf_config.FB_FOCUS_TAIL):
+        y, x = y0 + dy * d, x0 + dx * d
+        if not (0 <= y < agent.glyphs.shape[0] and 0 <= x < agent.glyphs.shape[1]):
+            break
+        if (y, x) in others:
+            return True
+        if not walkable[y, x] and agent.glyphs[y, x] not in G.MONS:
+            break
+    return False
+
+
 def np_nonzero_isin(glyphs, group):
     return utils.isin(glyphs, group).nonzero()
 
@@ -160,6 +177,15 @@ def get_potential_spell_usages(agent, monsters, dy, dx):
         priority += pen(agent, monsters, monster)
     elif agent.inventory.engraving_below_me.lower() == 'elbereth':   # older trees: a cast erases the engraving, as a melee does
         priority -= 100
+    from . import jf_config
+    if getattr(jf_config, 'FB_FOCUS', False) and fh.focus_ignorer(agent, mon):
+        if agent.inventory.engraving_below_me.lower() == 'elbereth' and \
+                _tail_has_other(agent, monsters, dy, dx, dist, monster):
+            return []
+        priority += jf_config.AT_FOCUS + 2
+        if agent._last_turn - getattr(agent, '_fb_focus_logged', -10 ** 9) >= 20:
+            agent._fb_focus_logged = agent._last_turn
+            agent.log(f'FB_FOCUS bolt bonus at {mon.mname} dist={dist} pw={agent.blstats.energy}')
     for _y, _x, hit, p in fh.simulate_wand_path(agent, _BEAM, monsters, dy, dx):
         if hit == 'pet':
             priority -= cfg.CAST_PET_PENALTY * p

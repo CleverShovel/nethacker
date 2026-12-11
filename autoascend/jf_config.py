@@ -166,6 +166,15 @@ AT_ELBERETH_FIX = True
 # with AT_ELBERETH_FIX: melee priority bonus on the ignorer while an Elbereth could be (re)written here -- once it
 # is dead the engraving holds everything else off again and the dig resumes (0: no focus)
 AT_FOCUS = 10
+# FB_FOCUS (spell_magic.get_potential_spell_usages; idea from the dt448 engine's flag of the same name): fight2
+# gave the AT_FOCUS bonus (+10) only to the melee at an Elbereth-ignorer (@ humans and elves, minotaurs,
+# lawful minions, were-creatures in @ form), so the Wizard swung its quarterstaff (d6, 16 + 10 = 26) instead
+# of casting force bolt (2d12, 17-20) at it with Pw to spare. With the flag the bolt at such a monster gets
+# AT_FOCUS + 2 and wins. Casting wipes no engraving (spell.c has no u_wipe_engr), but a bolt that runs on and
+# hits a monster the Elbereth scares is hypocrisy (mon.c setmangry: the engraving is erased), so from an
+# Elbereth square the cast needs a line with no other hostile within FB_FOCUS_TAIL squares behind the target.
+FB_FOCUS = True
+FB_FOCUS_TAIL = 10
 # with AT_ELBERETH_FIX: the dig out gives way to the fight for an ignorer this many steps away (1: adjacent only)
 AT_DIG_RADIUS = 2
 # LAST_RESORT: pray at critical HP beside a hostile once this many turns have passed since the last prayer

@@ -68,6 +68,12 @@ REST_BELOW = 0.66
 # Dwarves and gnomes find nearly every Mines inhabitant peaceful: bank Mines' End depth
 # (Dlvl 10-13, up to 0.26) safely before the main-dungeon dive.
 MINES_ROUTE = True
+# MINES_TOOL_TRIP (idea from the public dt448 engine's flag of the same name): a planned dive with no digging tool takes
+# the Mines route whatever our race (MINES_ROUTE alone is for dwarves and gnomes, whose Mines are peaceful). Without it
+# human/elf/orc Wizards dove the main dungeon by stairs at XL 7-8 and died on Dlvl 5-9 while exploring for the '>'
+# (ldw1: 11% of elf and 16% of orc games). In the Mines MINES_CAMP hunts levels 1-4 for a pick-carrying dwarf; with a
+# tool the dive climbs back and digs the main dungeon. Rescue dives keep the main stairs.
+MINES_TOOL_TRIP = True
 MINES_BRANCH_MAX_DEPTH = 4     # the Mines branch staircase is on Dlvl 2-4
 MINES_MIN_LEVELS = 8           # dungeon.def: the Mines have 8-9 levels, Mines' End is the last
 # XP gate inside the Mines: before going to Mines level k, explore the current level fully while
@@ -3137,8 +3143,14 @@ class DiveLogic:
 
     def use_mines(self):
         # with a pick-axe, digging the main dungeon beats banking Mines' End
-        return MINES_ROUTE and not self.mines_done and \
-            self.agent.character.race in (Character.DWARF, Character.GNOME) and \
+        race_ok = self.agent.character.race in (Character.DWARF, Character.GNOME)
+        if not race_ok and MINES_TOOL_TRIP and self.diving and not self.rescue:
+            race_ok = True
+            if MINES_ROUTE and not self.mines_done and self.digging_tool() is None and \
+                    not getattr(self, '_mtt_logged', False):
+                self._mtt_logged = True
+                jf_log.log('MINES_TOOL_TRIP no digging tool: taking the Mines route')
+        return MINES_ROUTE and not self.mines_done and race_ok and \
             (not self.diving or self.digging_tool() is None)
 
     def _stairs_down(self, level):
